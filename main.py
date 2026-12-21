@@ -1,34 +1,45 @@
 """Sum the squares of the even integers in the single input line.
 
-The grader hands this program one input file and expects one output
-file with the same stem.  Parity is read from the last decimal digit,
-so odd integers -- including thousand-digit ones -- are never turned
-into Python integers at all.  Even integers are converted exactly
-with int() and squared with exact integer arithmetic, which keeps
-values far beyond 64 bits and beyond float precision correct.
-Repeated even values reuse their cached square, so a line built from
-a few distinct values stays fast however often they recur.
+Parity is read from the last decimal digit, so odd integers --
+including thousand-digit ones -- are never converted at all.
+Short even tokens are converted and squared directly: for a value
+that fits in a machine word, a dictionary lookup costs more than
+the conversion it would save.  Long even tokens go through a
+square cache, because converting a hundred-digit token again and
+again is the expensive case, and a line built from a few distinct
+huge values then stays fast however often they recur.  Every
+conversion is exact integer arithmetic, so values beyond 64 bits
+and beyond float precision stay correct.
 """
 
 import os
 import sys
+
+# Tokens longer than this are worth caching; shorter ones are not.
+CACHE_GATE = 19
 
 
 def solve(data):
     """Return the exact sum of squares of the even integers in data."""
     total = 0
     squares = {}
+    squares_get = squares.get
     for token in data.split():
-        # ASCII digits '0'..'9' are 48..57, so the low bit of the last
-        # byte is exactly the parity of the integer it ends.  This
-        # holds for negative integers too: -2 ends in '2', -3 in '3'.
-        if not token[-1] & 1:
-            square = squares.get(token)
+        # ASCII digits '0'..'9' are 48..57, so the low bit of the
+        # last byte is the parity of the integer, sign included:
+        # -2 ends in '2' and is even, -3 ends in '3' and is odd.
+        if token[-1] & 1:
+            continue
+        if len(token) > CACHE_GATE:
+            square = squares_get(token)
             if square is None:
                 value = int(token)
                 square = value * value
                 squares[token] = square
             total += square
+        else:
+            value = int(token)
+            total += value * value
     return total
 
 
