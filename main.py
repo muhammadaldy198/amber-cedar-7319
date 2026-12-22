@@ -2,9 +2,9 @@
 
 Parity is read from the last decimal digit, so odd integers --
 including thousand-digit ones -- are never converted at all.
-Short even tokens are converted and squared directly: for a value
-that fits in a machine word, a dictionary lookup costs more than
-the conversion it would save.  Long even tokens go through a
+Short and medium even tokens are converted and squared directly:
+up to about twenty-seven digits a dictionary lookup costs more
+than the conversion it would save.  Longer even tokens go through a
 square cache, because converting a hundred-digit token again and
 again is the expensive case, and a line built from a few distinct
 huge values then stays fast however often they recur.  Every
@@ -16,7 +16,7 @@ import os
 import sys
 
 # Tokens longer than this are worth caching; shorter ones are not.
-CACHE_GATE = 19
+CACHE_GATE = 27
 
 
 def solve(data):
